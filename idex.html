@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>IntegraPWA PRO</title>
+
+<!-- LIBRERIAS -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.1/math.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/all.min.js"></script>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:#0d1117;
+color:white;
+min-height:100vh;
+padding:20px;
+}
+
+/* HEADER */
+
+header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:30px;
+}
+
+header h1{
+font-size:2rem;
+}
+
+#theme-toggle{
+background:#238636;
+border:none;
+padding:12px 16px;
+border-radius:12px;
+cursor:pointer;
+color:white;
+font-weight:bold;
+}
+
+/* MENU */
+
+.menu{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:20px;
+}
+
+.menu button{
+background:#161b22;
+border:1px solid #30363d;
+padding:30px 20px;
+border-radius:20px;
+color:white;
+font-size:1rem;
+font-weight:bold;
+cursor:pointer;
+transition:.3s;
+}
+
+.menu button:hover{
+transform:translateY(-5px);
+background:#1f2937;
+}
+
+/* MODULO */
+
+.modulo{
+display:none;
+margin-top:20px;
+}
+
+.card{
+background:#161b22;
+padding:25px;
+border-radius:20px;
+border:1px solid #30363d;
+margin-bottom:20px;
+}
+
+input,
+button,
+select{
+width:100%;
+padding:15px;
+margin-top:15px;
+border:none;
+border-radius:12px;
+font-size:1rem;
+}
+
+input,
+select{
+background:#21262d;
+color:white;
+}
+
+button{
+background:#238636;
+color:white;
+font-weight:bold;
+cursor:pointer;
+transition:.3s;
+}
+
+button:hover{
+transform:scale(1.02);
+}
+
+.resultado{
+background:#0d1117;
+padding:20px;
+border-radius:15px;
+margin-top:20px;
+border:1px solid #30363d;
+line-height:1.8;
+word-break:break-word;
+}
+
+.codigo{
+background:black;
+padding:12px;
+border-radius:10px;
+margin-top:10px;
+font-family:monospace;
+overflow:auto;
+}
+
+.historial-item{
+background:#21262d;
+padding:12px;
+border-radius:10px;
+margin-bottom:10px;
+}
+
+#volver{
+margin-bottom:20px;
+background:#2563eb;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>∫ IntegraPWA PRO</h1>
+
+<button id="theme-toggle">
+Cambiar tema
+</button>
+
+</header>
+
+<!-- MENU -->
+
+<nav class="menu" id="menu">
+
+<button data-tipo="integralDef">
+1. Integral definida
+</button>
+
+<button data-tipo="integralIndef">
+2. Integral indefinida
+</button>
+
+<button data-tipo="derivada">
+3. Derivadas
+</button>
+
+<button data-tipo="limite">
+4. Límites
+</button>
+
+<button data-tipo="seno">
+5. Integral seno
+</button>
+
+<button data-tipo="coseno">
+6. Integral coseno
+</button>
+
+<button data-tipo="tangente">
+7. Integral tangente
+</button>
+
+<button data-tipo="logaritmo">
+8. Logaritmo natural
+</button>
+
+<button data-tipo="exponencial">
+9. Exponencial
+</button>
+
+<button data-tipo="fracciones">
+10. Fracciones parciales
+</button>
+
+</nav>
+
+<!-- MODULO -->
+
+<section class="modulo" id="modulo">
+
+<button id="volver">
+← Volver al menú
+</button>
+
+<div class="card">
+
+<h2 id="tituloModulo">
+Resolver
+</h2>
+
+<input
+type="text"
+id="funcion"
+placeholder="Ejemplo: x^2 + 3*x"
+>
+
+<input
+type="number"
+id="a"
+placeholder="Valor de A"
+>
+
+<input
+type="number"
+id="b"
+placeholder="Valor de B"
+>
+
+<button id="resolver">
+Resolver
+</button>
+
+<div class="resultado" id="resultado">
+
+Esperando operación...
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>📚 Historial</h2>
+
+<div id="historial"></div>
+
+<button id="borrarHistorial">
+Borrar historial
+</button>
+
+</div>
+
+</section>
+
+<script>
+
+/* VARIABLES */
+
+const menu =
+document.getElementById('menu');
+
+const modulo =
+document.getElementById('modulo');
+
+const tituloModulo =
+document.getElementById('tituloModulo');
+
+let tipoActual = '';
+
+/* MENU */
+
+document.querySelectorAll('.menu button')
+.forEach(btn=>{
+
+btn.addEventListener('click',()=>{
+
+tipoActual = btn.dataset.tipo;
+
+tituloModulo.innerText =
+btn.innerText;
+
+menu.style.display='none';
+
+modulo.style.display='block';
+
+});
+
+});
+
+/* VOLVER */
+
+document.getElementById('volver')
+.addEventListener('click',()=>{
+
+menu.style.display='grid';
+
+modulo.style.display='none';
+
+});
+
+/* TEMA */
+
+const toggle =
+document.getElementById('theme-toggle');
+
+let oscuro = true;
+
+toggle.addEventListener('click',()=>{
+
+if(oscuro){
+
+document.body.style.background='#f5f5f5';
+document.body.style.color='black';
+
+oscuro=false;
+
+}else{
+
+document.body.style.background='#0d1117';
+document.body.style.color='white';
+
+oscuro=true;
+
+}
+
+});
+
+/* HISTORIAL */
+
+function guardarHistorial(texto){
+
+let historial =
+JSON.parse(localStorage.getItem('historial')) || [];
+
+historial.unshift(texto);
+
+if(historial.length > 10){
+
+historial.pop();
+
+}
+
+localStorage.setItem(
+'historial',
+JSON.stringify(historial)
+);
+
+mostrarHistorial();
+
+}
+
+function mostrarHistorial(){
+
+const cont =
+document.getElementById('historial');
+
+cont.innerHTML='';
+
+let historial =
+JSON.parse(localStorage.getItem('historial')) || [];
+
+historial.forEach(item=>{
+
+cont.innerHTML += `
+<div class="historial-item">
+${item}
+</div>
+`;
+
+});
+
+}
+
+mostrarHistorial();
+
+/* BORRAR */
+
+document.getElementById('borrarHistorial')
+.addEventListener('click',()=>{
+
+localStorage.removeItem('historial');
+
+mostrarHistorial();
+
+});
+
+/* RESOLVER */
+
+document.getElementById('resolver')
+.addEventListener('click',()=>{
+
+const funcion =
+document.getElementById('funcion')
+.value
+.trim();
+
+const resultado =
+document.getElementById('resultado');
+
+const a =
+parseFloat(
+document.getElementById('a').value
+);
+
+const b =
+parseFloat(
+document.getElementById('b').value
+);
+
+if(funcion===''){
+
+alert('Ingresa una función');
+
+return;
+
+}
+
+try{
+
+/* DERIVADA */
+
+if(tipoActual==='derivada'){
+
+const derivada =
+nerdamer.diff(funcion,'x')
+.toString();
+
+resultado.innerHTML = `
+
+<h2>Resultado</h2>
+
+<div class="codigo">
+
+d/dx (${funcion})
+
+</div>
+
+<div class="codigo">
+
+${derivada}
+
+</div>
+
+`;
+
+guardarHistorial(
+`Derivada: ${funcion}`
+);
+
+}
+
+/* INTEGRAL INDEFINIDA */
+
+else if(tipoActual==='integralIndef'){
+
+const integral =
+nerdamer.integrate(funcion,'x')
+.toString();
+
+resultado.innerHTML = `
+
+<h2>Integral indefinida</h2>
+
+<div class="codigo">
+
+∫ ${funcion} dx
+
+</div>
+
+<div class="codigo">
+
+${integral} + C
+
+</div>
+
+`;
+
+guardarHistorial(
+`Integral: ${funcion}`
+);
+
+}
+
+/* INTEGRAL DEFINIDA */
+
+else if(tipoActual==='integralDef'){
+
+if(isNaN(a) || isNaN(b)){
+
+alert('Ingresa A y B');
+
+return;
+
+}
+
+const integral =
+nerdamer.integrate(funcion,'x')
+.toString();
+
+const Fa =
+nerdamer(integral,{x:a})
+.evaluate()
+.text();
+
+const Fb =
+nerdamer(integral,{x:b})
+.evaluate()
+.text();
+
+const valor =
+math.evaluate(
+`${Fb} - (${Fa})`
+);
+
+const codigo =
+`\\int_{${a}}^{${b}} ${funcion} dx`;
+
+resultado.innerHTML = `
+
+<h2>Integral definida</h2>
+
+<div class="codigo">
+
+∫<sub>${a}</sub><sup>${b}</sup>
+${funcion} dx
+
+</div>
+
+<h3>Código LaTeX</h3>
+
+<div class="codigo">
+
+${codigo}
+
+</div>
+
+<h3>Integral resuelta</h3>
+
+<div class="codigo">
+
+${integral}
+
+</div>
+
+<h3>Resultado final</h3>
+
+<div class="codigo">
+
+${valor}
+
+</div>
+
+`;
+
+guardarHistorial(
+`${codigo} = ${valor}`
+);
+
+}
+
+/* SENO */
+
+else if(tipoActual==='seno'){
+
+const integral =
+nerdamer.integrate('sin(x)','x')
+.toString();
+
+resultado.innerHTML = `
+
+<h2>Integral seno</h2>
+
+<div class="codigo">
+
+∫ sin(x) dx
+
+</div>
+
+<div class="codigo">
+
+${integral}
+
+</div>
+
+`;
+
+}
+
+/* COSENO */
+
+else if(tipoActual==='coseno'){
+
+const integral =
+nerdamer.integrate('cos(x)','x')
+.toString();
+
+resultado.innerHTML = `
+
+<h2>Integral coseno</h2>
+
+<div class="codigo">
+
+∫ cos(x) dx
+
+</div>
+
+<div class="codigo">
+
+${integral}
+
+</div>
+
+`;
+
+}
+
+/* TANGENTE */
+
+else if(tipoActual==='tangente'){
+
+const integral =
+nerdamer.integrate('tan(x)','x')
+.toString();
+
+resultado.innerHTML = `
+
+<h2>Integral tangente</h2>
+
+<div class="codigo">
+
+∫ tan(x) dx
+
+</div>
+
+<div class="codigo">
+
+${integral}
+
+</div>
+
+`;
+
+}
+
+/* LOGARITMO */
+
+else if(tipoActual==='logaritmo'){
+
+const integral =
+nerdamer.integrate('log(x)','x')
+.toString();
+
+resultado.innerHTML = `
+
+<h2>Logaritmo natural</h2>
+
+<div class="codigo">
+
+${integral}
+
+</div>
+
+`;
+
+}
+
+/* EXPONENCIAL */
+
+else if(tipoActual==='exponencial'){
+
+const integral =
+nerdamer.integrate('e^x','x')
+.toString();
+
+resultado.innerHTML = `
+
+<h2>Exponencial</h2>
+
+<div class="codigo">
+
+${integral}
+
+</div>
+
+`;
+
+}
+
+/* LIMITES */
+
+else if(tipoActual==='limite'){
+
+const limite =
+nerdamer(
+`limit(${funcion},x,0)`
+)
+.evaluate()
+.toString();
+
+resultado.innerHTML = `
+
+<h2>Límite</h2>
+
+<div class="codigo">
+
+${limite}
+
+</div>
+
+`;
+
+}
+
+/* FRACCIONES */
+
+else if(tipoActual==='fracciones'){
+
+resultado.innerHTML = `
+
+<h2>Fracciones parciales</h2>
+
+<div class="codigo">
+
+Módulo básico disponible
+
+</div>
+
+`;
+
+}
+
+}catch(error){
+
+resultado.innerHTML = `
+
+<h2>Error</h2>
+
+<div class="codigo">
+
+${error}
+
+</div>
+
+`;
+
+}
+
+});
+
+</script>
+
+</body>
+</html>

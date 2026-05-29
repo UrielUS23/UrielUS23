@@ -1,0 +1,149 @@
+/* VARIABLES */
+const menu = document.getElementById('menu');
+const modulo = document.getElementById('modulo');
+const tituloModulo = document.getElementById('tituloModulo');
+
+let tipoActual = '';
+
+/* MENU */
+document.querySelectorAll('.menu button')
+.forEach(btn=>{
+btn.addEventListener('click',()=>{
+tipoActual = btn.dataset.tipo;
+tituloModulo.innerText = btn.innerText;
+menu.style.display='none';
+modulo.style.display='block';
+});
+});
+
+/* VOLVER */
+document.getElementById('volver')
+.addEventListener('click',()=>{
+menu.style.display='grid';
+modulo.style.display='none';
+});
+
+/* TEMA */
+const toggle = document.getElementById('theme-toggle');
+let oscuro = true;
+
+toggle.addEventListener('click',()=>{
+if(oscuro){
+document.body.style.background='#f5f5f5';
+document.body.style.color='black';
+oscuro=false;
+}else{
+document.body.style.background='#0d1117';
+document.body.style.color='white';
+oscuro=true;
+}
+});
+
+/* HISTORIAL */
+function guardarHistorial(texto){
+let historial = JSON.parse(localStorage.getItem('historial')) || [];
+historial.unshift(texto);
+if(historial.length > 10){
+historial.pop();
+}
+localStorage.setItem('historial', JSON.stringify(historial));
+mostrarHistorial();
+}
+
+function mostrarHistorial(){
+const cont = document.getElementById('historial');
+cont.innerHTML='';
+let historial = JSON.parse(localStorage.getItem('historial')) || [];
+
+historial.forEach(item=>{
+cont.innerHTML += `
+<div class="historial-item">
+${item}
+</div>`;
+});
+}
+
+mostrarHistorial();
+
+/* BORRAR */
+document.getElementById('borrarHistorial')
+.addEventListener('click',()=>{
+localStorage.removeItem('historial');
+mostrarHistorial();
+});
+
+/* RESOLVER */
+document.getElementById('resolver')
+.addEventListener('click',()=>{
+
+const funcion = document.getElementById('funcion').value.trim();
+const resultado = document.getElementById('resultado');
+const a = parseFloat(document.getElementById('a').value);
+const b = parseFloat(document.getElementById('b').value);
+
+if(funcion===''){
+alert('Ingresa una función');
+return;
+}
+
+try{
+
+if(tipoActual==='derivada'){
+const derivada = nerdamer.diff(funcion,'x').toString();
+resultado.innerHTML = `
+<h2>Resultado</h2>
+<div class="codigo">d/dx (${funcion})</div>
+<div class="codigo">${derivada}</div>`;
+guardarHistorial(`Derivada: ${funcion}`);
+}
+
+else if(tipoActual==='integralIndef'){
+const integral = nerdamer.integrate(funcion,'x').toString();
+resultado.innerHTML = `
+<h2>Integral indefinida</h2>
+<div class="codigo">∫ ${funcion} dx</div>
+<div class="codigo">${integral} + C</div>`;
+guardarHistorial(`Integral: ${funcion}`);
+}
+
+else if(tipoActual==='integralDef'){
+
+if(isNaN(a) || isNaN(b)){
+alert('Ingresa A y B');
+return;
+}
+
+const integral = nerdamer.integrate(funcion,'x').toString();
+const Fa = nerdamer(integral,{x:a}).evaluate().text();
+const Fb = nerdamer(integral,{x:b}).evaluate().text();
+const valor = math.evaluate(`${Fb} - (${Fa})`);
+
+resultado.innerHTML = `
+<h2>Integral definida</h2>
+<div class="codigo">∫<sub>${a}</sub><sup>${b}</sup> ${funcion} dx</div>
+<div class="codigo">${integral}</div>
+<div class="codigo">${valor}</div>`;
+
+guardarHistorial(`Resultado: ${valor}`);
+}
+
+else if(tipoActual==='limite'){
+const limite = nerdamer(`limit(${funcion},x,0)`).evaluate().toString();
+resultado.innerHTML = `
+<h2>Límite</h2>
+<div class="codigo">${limite}</div>`;
+}
+
+else{
+resultado.innerHTML = `
+<h2>Módulo</h2>
+<div class="codigo">Función básica disponible</div>`;
+}
+
+}catch(error){
+resultado.innerHTML = `
+<h2>Error</h2>
+<div class="codigo">${error}</div>`;
+}
+
+});
